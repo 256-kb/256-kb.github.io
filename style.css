@@ -1,0 +1,872 @@
+/* ==========================================================================
+   256KB.XYZ — Ultra-Translucent Homogeneous Glass Design
+   Translucidité Totale et Homogène · Cube 3D 100% Visible à Travers
+   Zéro Éclairage Inégal · Zéro Aura · Zero Emoji
+   ========================================================================== */
+
+/* --- 1. Design Tokens (Homogeneous Pure Glass) --- */
+:root, [data-theme="dark"] {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Syne', sans-serif;
+
+  /* Dark Mode: Pure Uniform Translucent Glass over Deep Space */
+  --bg-primary: #07090d;
+  --bg-secondary: rgba(255, 255, 255, 0.04);
+  --bg-card: rgba(255, 255, 255, 0.02);
+  --bg-card-hover: rgba(255, 255, 255, 0.04);
+  --bg-glass: rgba(255, 255, 255, 0.03);
+  --bg-glass-heavy: rgba(7, 9, 13, 0.85);
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-glass: rgba(255, 255, 255, 0.18);
+  --text-primary: #ffffff;
+  --text-secondary: #cbd5e1;
+  --text-muted: #738096;
+  --accent: #ffffff;
+  --accent-hover: #f1f5f9;
+
+  --discord-brand: #5865f2;
+  --spotify-brand: #1ed760;
+  --online-green: #23a55a;
+
+  --sphere-dot-color: 255, 255, 255;
+
+  /* Clean Homogeneous Shadows */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-full: 9999px;
+
+  --shadow-card: 0 16px 45px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  --transition-fast: 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-smooth: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Light Mode: Ultra-Translucent Pure Light Glass */
+[data-theme="light"] {
+  --bg-primary: #f2f5f9;
+  --bg-secondary: rgba(255, 255, 255, 0.45);
+  --bg-card: rgba(255, 255, 255, 0.28);
+  --bg-card-hover: rgba(255, 255, 255, 0.38);
+  --bg-glass: rgba(0, 0, 0, 0.02);
+  --bg-glass-heavy: rgba(255, 255, 255, 0.85);
+  --border-subtle: rgba(255, 255, 255, 0.6);
+  --border-glass: rgba(255, 255, 255, 0.8);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #8e9bb0;
+  --accent: #0f172a;
+  --accent-hover: #334155;
+
+  --sphere-dot-color: 0, 0, 0;
+
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* --- 2. Global Reset & Layout --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  transition: background-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+/* 3D Cube Canvas Background (100% Opacity) */
+#ambient-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+}
+
+/* --- 3. Top Navigation (Fixed at Top) --- */
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1.75rem;
+  background: var(--bg-glass-heavy);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--transition-smooth), border-color var(--transition-smooth);
+}
+
+.brand-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.domain-text {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* Apple-style Sliding Theme Switch */
+.apple-theme-switch {
+  position: relative;
+  width: 58px;
+  height: 32px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  cursor: pointer;
+  outline: none;
+  transition: all var(--transition-smooth);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.switch-icon {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  z-index: 1;
+}
+
+.switch-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  transition: transform var(--transition-smooth);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  z-index: 2;
+}
+
+[data-theme="dark"] .switch-knob {
+  transform: translateX(26px);
+  background: #ffffff;
+}
+
+[data-theme="light"] .switch-knob {
+  transform: translateX(0);
+  background: #0f172a;
+}
+
+/* --- 4. Main Page Container (Centered in Viewport) --- */
+.page-container {
+  position: relative;
+  z-index: 10;
+  max-width: 540px;
+  width: 100%;
+  margin: auto;
+  min-height: 100vh;
+  padding: 4.5rem 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  box-sizing: border-box;
+}
+
+/* --- 5. Business Card: Feathered Blur Dispersing with Zero Visible Boundary --- */
+.card-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.business-card {
+  position: relative;
+  width: 100%;
+  padding: 1.85rem;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-xl);
+  
+  /* Feathered Frosted Liquid Ice */
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 80%);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  
+  /* Radial Mask: Fades blur smoothly into 100% clear space so no border/edge is ever visible */
+  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 96%);
+  -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 96%);
+
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  transition: background var(--transition-smooth);
+}
+
+[data-theme="light"] .business-card {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 80%);
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.brand-chip {
+  display: flex;
+  align-items: baseline;
+  background: var(--bg-secondary);
+  border: none;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+}
+
+.chip-logo {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.chip-sub {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+/* Card Identity & Avatar */
+.card-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.avatar-container {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.avatar-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  overflow: hidden;
+  transition: transform var(--transition-fast);
+}
+
+.avatar-container:hover .avatar-box {
+  transform: scale(1.05);
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.45rem;
+  color: var(--text-primary);
+  letter-spacing: -0.04em;
+}
+
+.avatar-sub {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.identity-text {
+  flex: 1;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.profile-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.verified-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.verified-badge-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.name-row:hover .verified-icon {
+  transform: scale(1.15);
+}
+
+.profile-handle {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 0.1rem;
+}
+
+.profile-tagline {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}
+
+/* --- 6. Discord Live Presence Card (Seamless Ambient) --- */
+.discord-presence-compact {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-secondary);
+  border: none;
+  border-left: 3px solid var(--discord-brand);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.9rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.discord-presence-compact:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.discord-presence-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.discord-avatar-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.discord-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.discord-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--discord-brand);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.discord-status-dot {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(7, 9, 13, 0.9);
+  background: var(--online-green);
+}
+
+.discord-status-dot.online {
+  background: var(--online-green);
+  box-shadow: 0 0 6px var(--online-green);
+}
+
+.discord-status-dot.idle {
+  background: #faa81a;
+  box-shadow: 0 0 6px #faa81a;
+}
+
+.discord-status-dot.dnd {
+  background: #f04747;
+  box-shadow: 0 0 6px #f04747;
+}
+
+.discord-status-dot.offline {
+  background: #747f8d;
+  box-shadow: none;
+}
+
+.discord-info-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.discord-title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.discord-brand-svg {
+  width: 15px;
+  height: 15px;
+  color: var(--discord-brand);
+}
+
+.discord-tag-txt {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.discord-status-text {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.05rem;
+}
+
+.discord-copy-badge {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.discord-presence-compact:hover .discord-copy-badge {
+  color: var(--text-primary);
+}
+
+/* --- 7. Pure Icon Buttons Dock --- */
+.icon-buttons-dock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+}
+
+.dock-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  border: none;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer !important;
+  transition: all var(--transition-fast);
+  flex: 1;
+}
+
+.dock-btn svg {
+  width: 20px;
+  height: 20px;
+  transition: transform var(--transition-fast);
+}
+
+.dock-btn:hover {
+  transform: translateY(-3px);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .dock-btn:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.dock-btn:hover svg {
+  transform: scale(1.12);
+}
+
+.discord-btn:hover { color: #7983f5; }
+.spotify-btn:hover { color: #1ed760; }
+.domain-btn:hover { color: var(--text-primary); }
+.github-btn:hover { color: var(--text-primary); }
+.steam-btn:hover { color: #66c0f4; }
+.email-btn:hover { color: var(--text-primary); }
+
+.domain-btn-txt {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+/* --- 8. QR Code & Share Actions Bar --- */
+.card-actions-bar {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.action-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.68rem 1rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer !important;
+  border: none;
+  transition: all var(--transition-fast);
+}
+
+.action-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.action-btn.primary {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+
+.action-btn.primary:hover {
+  transform: translateY(-2px);
+  opacity: 0.92;
+}
+
+.action-btn.secondary {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: none;
+}
+
+.action-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+[data-theme="light"] .action-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* --- 9. In-Browser Customizer Drawer --- */
+.customizer-box {
+  width: 100%;
+  background: transparent;
+  border: none;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.customizer-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.customizer-toggle:hover {
+  color: var(--text-primary);
+  background: var(--bg-glass);
+}
+
+.customizer-toggle .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.customizer-drawer {
+  padding: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  display: none;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.customizer-drawer.active {
+  display: flex;
+}
+
+.customizer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.customizer-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+@media (max-width: 480px) {
+  .customizer-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.customizer-field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.customizer-field input, .customizer-field textarea {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 0.5rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.customizer-field input:focus, .customizer-field textarea:focus {
+  border-color: var(--border-glass);
+}
+
+.btn-save-cust {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border: none;
+  padding: 0.6rem;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  margin-top: 0.25rem;
+  transition: opacity var(--transition-fast);
+}
+
+.btn-save-cust:hover {
+  opacity: 0.9;
+}
+
+/* --- 10. Modal: QR Code --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-smooth);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(8px) saturate(180%);
+  border-radius: var(--radius-xl);
+  padding: 1.85rem;
+  max-width: 340px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  color: var(--text-primary);
+}
+
+.qr-brand-tag {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.modal-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.modal-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.qr-canvas-wrapper {
+  padding: 10px;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+
+.qr-img {
+  width: 220px;
+  height: 220px;
+  display: block;
+  border-radius: 4px;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
+
+.qr-url-pill {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-full);
+}
+
+.modal-actions {
+  width: 100%;
+}
+
+.modal-actions .action-btn {
+  width: 100%;
+}
+
+/* --- 11. Toast Notifications --- */
+.toast-container {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: all var(--transition-smooth);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-svg {
+  color: var(--text-primary);
+}
