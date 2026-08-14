@@ -408,67 +408,7 @@ function initQRAndShare() {
   }
 }
 
-// --- 6. Customizer Drawer ---
-function getStoredProfile() {
-  const saved = localStorage.getItem('256kb_custom_profile');
-  if (saved) {
-    try {
-      return Object.assign({}, CONFIG, JSON.parse(saved));
-    } catch(e) {}
-  }
-  return Object.assign({}, CONFIG);
-}
-
-function initCustomizer() {
-  const toggleBtn = document.getElementById('btn-toggle-customizer');
-  const drawer = document.getElementById('customizer-drawer');
-  const saveBtn = document.getElementById('btn-save-cust');
-
-  if (toggleBtn && drawer) {
-    toggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      drawer.classList.toggle('active');
-    });
-  }
-
-  const current = getStoredProfile();
-  applyConfigToDOM(current);
-
-  if (saveBtn) {
-    saveBtn.addEventListener('click', () => {
-      const updated = {
-        name: document.getElementById('cust-name').value.trim() || CONFIG.name,
-        handle: document.getElementById('cust-company').value.trim() || CONFIG.handle,
-        bio: document.getElementById('cust-bio').value.trim() || CONFIG.bio,
-        avatarUrl: document.getElementById('cust-avatar-url').value.trim() || current.avatarUrl,
-        discordId: document.getElementById('cust-discord-id').value.trim() || CONFIG.discordId
-      };
-
-      localStorage.setItem('256kb_custom_profile', JSON.stringify(updated));
-      applyConfigToDOM(updated);
-      drawer.classList.remove('active');
-      showToast('Profile saved');
-    });
-  }
-}
-
-function applyConfigToDOM(data) {
-  if (document.getElementById('display-name')) document.getElementById('display-name').textContent = data.name;
-  if (document.getElementById('display-handle')) document.getElementById('display-handle').textContent = data.handle;
-  if (document.getElementById('display-bio')) document.getElementById('display-bio').textContent = data.bio;
-  
-  if (data.avatarUrl) {
-    setAvatarImage(data.avatarUrl);
-    if (document.getElementById('cust-avatar-url')) document.getElementById('cust-avatar-url').value = data.avatarUrl;
-  }
-
-  if (document.getElementById('cust-name')) document.getElementById('cust-name').value = data.name;
-  if (document.getElementById('cust-company')) document.getElementById('cust-company').value = data.handle;
-  if (document.getElementById('cust-bio')) document.getElementById('cust-bio').value = data.bio;
-  if (document.getElementById('cust-discord-id')) document.getElementById('cust-discord-id').value = data.discordId || CONFIG.discordId;
-}
-
-// --- 7. Apple Style Theme Switcher (White / Dark Gray) ---
+// --- 6. Apple Style Theme Switcher (White / Dark Gray) ---
 function initAppleThemeSwitch() {
   const switchBtn = document.getElementById('theme-switch');
   if (!switchBtn) return;
@@ -486,7 +426,7 @@ function initAppleThemeSwitch() {
   });
 }
 
-// --- 8. Toast Notifications ---
+// --- 7. Toast Notifications ---
 let toastTimeout;
 function showToast(msg) {
   const toast = document.getElementById('toast-element');
@@ -502,13 +442,12 @@ function showToast(msg) {
   }, 2200);
 }
 
-// --- 9. Init on DOM Ready ---
+// --- 8. Init on DOM Ready ---
 document.addEventListener('DOMContentLoaded', () => {
   init3DCubeCanvas();
   initLanyardPresence();
   initDiscordActions();
   initAvatarPicker();
   initQRAndShare();
-  initCustomizer();
   initAppleThemeSwitch();
 });
