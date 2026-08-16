@@ -442,7 +442,307 @@ function showToast(msg) {
   }, 2200);
 }
 
-// --- 8. Init on DOM Ready ---
+// --- 8. Slide-Out Drawer: Dynamic GitHub Repositories (@256-kb) ---
+function initGitHubDrawer() {
+  const drawerToggle = document.getElementById('drawer-toggle');
+  const drawerSidebar = document.getElementById('drawer-sidebar');
+  const drawerOverlay = document.getElementById('drawer-overlay');
+  const btnCloseDrawer = document.getElementById('btn-close-drawer');
+  const searchInput = document.getElementById('drawer-search-input');
+  const reposContainer = document.getElementById('drawer-repos-list');
+  const repoCountBadge = document.getElementById('drawer-repo-count');
+
+  if (!drawerToggle || !drawerSidebar || !drawerOverlay) return;
+
+  let cachedRepos = [];
+  let isFetched = false;
+
+  const LANG_COLORS = {
+    JavaScript: '#f1e05a',
+    TypeScript: '#3178c6',
+    HTML: '#e34c26',
+    CSS: '#563d7c',
+    Python: '#3572A5',
+    Rust: '#dea584',
+    Go: '#00ADD8',
+    C: '#555555',
+    'C++': '#f34b7d',
+    'C#': '#178600',
+    Java: '#b07219',
+    PHP: '#4F5D95',
+    Shell: '#89e051',
+    Vue: '#41b883',
+    Svelte: '#ff3e00',
+    Dart: '#00B4AB',
+    Kotlin: '#A97BFF',
+    Swift: '#F05138'
+  };
+
+  function openDrawer() {
+    drawerSidebar.classList.add('open');
+    drawerOverlay.classList.add('open');
+    drawerSidebar.setAttribute('aria-hidden', 'false');
+    drawerOverlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    if (!isFetched) {
+      loadRepos();
+    }
+  }
+
+  function closeDrawer() {
+    drawerSidebar.classList.remove('open');
+    drawerOverlay.classList.remove('open');
+    drawerSidebar.setAttribute('aria-hidden', 'true');
+    drawerOverlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  drawerToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openDrawer();
+  });
+
+  if (btnCloseDrawer) {
+    btnCloseDrawer.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeDrawer();
+    });
+  }
+
+  drawerOverlay.addEventListener('click', closeDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawerSidebar.classList.contains('open')) {
+      closeDrawer();
+    }
+  });
+
+  function renderSkeletons() {
+    if (!reposContainer) return;
+    reposContainer.innerHTML = Array(4).fill(0).map(() => `
+      <div class="repo-skeleton">
+        <div class="skeleton-line skeleton-title"></div>
+        <div class="skeleton-line skeleton-desc"></div>
+        <div class="skeleton-line skeleton-meta"></div>
+      </div>
+    `).join('');
+  }
+
+  function formatTimeAgo(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffSec = Math.floor((now - date) / 1000);
+    if (isNaN(diffSec)) return '';
+
+    if (diffSec < 60) return 'just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 30) return `${diffDays}d ago`;
+    const diffMonths = Math.floor(diffDays / 30);
+    if (diffMonths < 12) return `${diffMonths}mo ago`;
+    const diffYears = Math.floor(diffDays / 365);
+    return `${diffYears}y ago`;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function renderRepos(repos) {
+    if (!reposContainer) return;
+
+    if (!repos || repos.length === 0) {
+      reposContainer.innerHTML = `
+        <div class="drawer-status-msg">
+          <div class="drawer-status-title">No repositories found</div>
+          <div class="drawer-status-desc">Try modifying your search query.</div>
+        </div>
+      `;
+      return;
+    }
+
+    reposContainer.innerHTML = repos.map((repo) => {
+      const name = escapeHtml(repo.name);
+      const desc = repo.description ? escapeHtml(repo.description) : 'No description provided';
+      const lang = repo.language ? escapeHtml(repo.language) : null;
+      const langColor = lang && LANG_COLORS[lang] ? LANG_COLORS[lang] : '#94a3b8';
+      const stars = repo.stargazers_count || 0;
+      const isFork = repo.fork;
+      const updated = formatTimeAgo(repo.pushed_at || repo.updated_at);
+
+      const isMainSite = (repo.name || '').toLowerCase() === '256-kb.github.io';
+      const hasPages = Boolean(repo.has_pages);
+      const rawHomepage = repo.homepage ? repo.homepage.trim() : '';
+      const homepageValid = rawHomepage.startsWith('http://') || rawHomepage.startsWith('https://');
+
+      let liveUrl = null;
+      if (isMainSite) {
+        liveUrl = 'https://256kb.xyz';
+      } else if (homepageValid) {
+        liveUrl = rawHomepage;
+      } else if (hasPages) {
+        liveUrl = `https://256-kb.github.io/${encodeURIComponent(repo.name)}/`;
+      }
+
+      return `
+        <div class="repo-card" data-repo-url="${escapeHtml(repo.html_url)}">
+          <div class="repo-top-row">
+            <div class="repo-name-wrap">
+              <a href="${escapeHtml(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="repo-name-link" title="Open repository: ${name}">
+                <span class="repo-name">${name}</span>
+              </a>
+            </div>
+            <div class="repo-actions-top">
+              ${liveUrl ? `
+                <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" class="repo-live-btn" title="Open Live Demo (${escapeHtml(liveUrl)})">
+                  <span class="live-dot"></span>
+                  <span>Live Demo</span>
+                  <svg class="icon-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                </a>
+              ` : ''}
+              <a href="${escapeHtml(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="repo-icon-btn" title="View Source on GitHub">
+                <svg class="repo-external-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+          </div>
+          <p class="repo-desc">${desc}</p>
+          <div class="repo-meta-row">
+            ${lang ? `
+              <span class="repo-lang">
+                <span class="repo-lang-dot" style="background-color: ${langColor};"></span>
+                <span>${lang}</span>
+              </span>
+            ` : ''}
+            ${stars > 0 ? `
+              <span class="repo-stars" title="${stars} Stars">
+                <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                <span>${stars}</span>
+              </span>
+            ` : ''}
+            ${isFork ? `<span class="repo-fork-badge">Fork</span>` : ''}
+            ${updated ? `<span class="repo-updated">${updated}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadRepos() {
+    renderSkeletons();
+    if (repoCountBadge) repoCountBadge.textContent = 'Loading repos...';
+
+    const CACHE_KEY = '256kb_github_repos_cache';
+    const CACHE_TIME_KEY = '256kb_github_repos_cache_time';
+    const cachedData = sessionStorage.getItem(CACHE_KEY);
+    const cachedTime = sessionStorage.getItem(CACHE_TIME_KEY);
+
+    if (cachedData && cachedTime && (Date.now() - parseInt(cachedTime, 10) < 10 * 60 * 1000)) {
+      try {
+        cachedRepos = JSON.parse(cachedData);
+        isFetched = true;
+        updateRepoCount(cachedRepos.length);
+        renderRepos(cachedRepos);
+        return;
+      } catch (e) {}
+    }
+
+    try {
+      const res = await fetch('https://api.github.com/users/256-kb/repos?sort=updated&per_page=100');
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      
+      cachedRepos = Array.isArray(data) ? data : [];
+      isFetched = true;
+
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(cachedRepos));
+        sessionStorage.setItem(CACHE_TIME_KEY, Date.now().toString());
+      } catch (e) {}
+
+      updateRepoCount(cachedRepos.length);
+      renderRepos(cachedRepos);
+    } catch (err) {
+      if (repoCountBadge) repoCountBadge.textContent = 'Error loading';
+      if (reposContainer) {
+        reposContainer.innerHTML = `
+          <div class="drawer-status-msg">
+            <div class="drawer-status-title">Unable to load repositories</div>
+            <div class="drawer-status-desc">GitHub API rate limit exceeded or offline.</div>
+            <button class="drawer-retry-btn" id="btn-drawer-retry">Retry</button>
+          </div>
+        `;
+        const retryBtn = document.getElementById('btn-drawer-retry');
+        if (retryBtn) {
+          retryBtn.addEventListener('click', () => {
+            isFetched = false;
+            loadRepos();
+          });
+        }
+      }
+    }
+  }
+
+  function updateRepoCount(count) {
+    if (!repoCountBadge) return;
+    repoCountBadge.textContent = `${count} ${count === 1 ? 'repository' : 'repositories'}`;
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase().trim();
+      if (!query) {
+        renderRepos(cachedRepos);
+        updateRepoCount(cachedRepos.length);
+        return;
+      }
+
+      const filtered = cachedRepos.filter(repo => {
+        const name = (repo.name || '').toLowerCase();
+        const desc = (repo.description || '').toLowerCase();
+        const lang = (repo.language || '').toLowerCase();
+        return name.includes(query) || desc.includes(query) || lang.includes(query);
+      });
+
+      renderRepos(filtered);
+      if (repoCountBadge) {
+        repoCountBadge.textContent = `${filtered.length} found`;
+      }
+    });
+  }
+
+  if (reposContainer) {
+    reposContainer.addEventListener('click', (e) => {
+      if (e.target.closest('.repo-live-btn')) return;
+      const card = e.target.closest('.repo-card');
+      if (card && !e.target.closest('.repo-name-link, .repo-icon-btn')) {
+        const url = card.getAttribute('data-repo-url');
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    });
+  }
+}
+
+// --- 9. Init on DOM Ready ---
 document.addEventListener('DOMContentLoaded', () => {
   init3DCubeCanvas();
   initLanyardPresence();
@@ -450,4 +750,11 @@ document.addEventListener('DOMContentLoaded', () => {
   initAvatarPicker();
   initQRAndShare();
   initAppleThemeSwitch();
+
+  try {
+    initGitHubDrawer();
+  } catch (err) {
+    console.error('Drawer error:', err);
+  }
 });
+
