@@ -93,7 +93,50 @@ body {
   transition: background-color var(--transition-smooth), color var(--transition-smooth);
 }
 
-/* 3D Cube Canvas Background (100% Opacity) */
+/* Fullscreen Nantes FPV Video Background (2x speed) */
+#bg-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.bg-video-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(7, 9, 13, 0.22) 18%,
+      rgba(5, 7, 11, 0.72) 64%,
+      rgba(2, 3, 6, 0.96) 100%
+    );
+  transition: background var(--transition-smooth), opacity 0.35s ease;
+}
+
+[data-theme="light"] .bg-video-overlay {
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(242, 245, 249, 0.22) 20%,
+      rgba(15, 23, 42, 0.45) 68%,
+      rgba(4, 7, 14, 0.78) 100%
+    );
+}
+
+/* 3D Cube Canvas Background (when toggled on) */
 #ambient-canvas {
   position: fixed;
   top: 0;
@@ -102,7 +145,20 @@ body {
   height: 100vh;
   pointer-events: none;
   z-index: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease;
+}
+
+body[data-bg="cube"] #bg-video,
+body[data-bg="cube"] .bg-video-overlay {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body[data-bg="cube"] #ambient-canvas {
   opacity: 1;
+  visibility: visible;
 }
 
 /* --- 3. Top Navigation (Fixed at Top) --- */
@@ -178,6 +234,64 @@ body {
 .domain-text {
   font-family: var(--font-display);
   letter-spacing: 0.04em;
+}
+
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* Background Mode Toggle Button (Video <-> 3D Cube) */
+.bg-toggle-btn {
+  height: 32px;
+  padding: 0 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.bg-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-glass);
+  transform: scale(1.03);
+}
+
+[data-theme="light"] .bg-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.bg-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.bg-toggle-btn .bg-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.bg-toggle-btn .bg-icon-video {
+  display: none;
+}
+
+body[data-bg="cube"] .bg-toggle-btn .bg-icon-cube {
+  display: none;
+}
+
+body[data-bg="cube"] .bg-toggle-btn .bg-icon-video {
+  display: block;
 }
 
 /* Apple-style Sliding Theme Switch */
@@ -269,9 +383,9 @@ body {
   border-radius: var(--radius-xl);
   
   /* Feathered Frosted Liquid Ice */
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 80%);
-  backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  background: radial-gradient(ellipse at center, rgba(10, 14, 22, 0.28) 0%, rgba(10, 14, 22, 0) 82%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   
   /* Radial Mask: Fades blur smoothly into 100% clear space so no border/edge is ever visible */
   mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 96%);

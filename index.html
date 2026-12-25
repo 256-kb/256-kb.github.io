@@ -17,8 +17,14 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- High-Density 3D Cube Canvas (+3,700 points) -->
-  <canvas id="ambient-canvas"></canvas>
+  <!-- Nantes FPV 3D Drone Loop Background (2x speed) -->
+  <video id="bg-video" autoplay loop muted playsinline preload="auto" aria-hidden="true">
+    <source src="nantes_fpv_bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-video-overlay" aria-hidden="true"></div>
+
+  <!-- High-Density 3D Cube Canvas (toggleable via top-right button) -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
 
   <!-- Top Navigation (Clean 256KB.XYZ & Apple Switch) -->
   <header class="top-nav">
@@ -34,6 +40,20 @@
     </div>
     
     <div class="nav-controls">
+      <!-- Background Toggle: Nantes Video <-> 3D Cube -->
+      <button class="bg-toggle-btn" id="bg-mode-toggle" aria-label="Switch background animation" title="Basculer fond : Vidéo / Cube 3D">
+        <svg class="bg-icon bg-icon-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+        <svg class="bg-icon bg-icon-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        <span class="bg-toggle-label" id="bg-toggle-label">3D Cube</span>
+      </button>
+
       <!-- Apple-style Light / Dark Toggle Switch -->
       <button class="apple-theme-switch" id="theme-switch" aria-label="Toggle light and dark mode" title="Toggle theme (White / Dark Gray)">
         <span class="switch-icon switch-sun">

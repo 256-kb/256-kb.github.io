@@ -89,7 +89,11 @@ function init3DCubeCanvas() {
   resize();
   window.addEventListener('resize', resize);
 
+  let rafId = null;
+  let running = false;
+
   function render() {
+    if (!running) return;
     ctx.clearRect(0, 0, width, height);
 
     angleX += speedX;
@@ -141,10 +145,25 @@ function init3DCubeCanvas() {
       ctx.fill();
     }
 
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
   }
 
-  render();
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      resize();
+      render();
+    },
+    stop() {
+      running = false;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      ctx.clearRect(0, 0, width, height);
+    }
+  };
 }
 
 // --- 2. Live Discord Presence via Lanyard API ---
@@ -742,9 +761,77 @@ function initGitHubDrawer() {
   }
 }
 
-// --- 9. Init on DOM Ready ---
+// --- 9. Background Controller: Nantes FPV Video (2x) <-> 3D Cube ---
+function initBackgroundController() {
+  const video = document.getElementById('bg-video');
+  const toggleBtn = document.getElementById('bg-mode-toggle');
+  const toggleLabel = document.getElementById('bg-toggle-label');
+  const cubeController = init3DCubeCanvas();
+
+  const applySpeed = () => {
+    if (!video) return;
+    video.defaultPlaybackRate = 2.0;
+    video.playbackRate = 2.0;
+  };
+
+  if (video) {
+    applySpeed();
+    video.addEventListener('loadedmetadata', applySpeed);
+    video.addEventListener('play', applySpeed);
+    video.addEventListener('canplay', () => {
+      applySpeed();
+      if ((document.body.getAttribute('data-bg') || 'video') === 'video' && video.paused) {
+        video.play().catch(() => {});
+      }
+    });
+  }
+
+  function setMode(mode) {
+    const isCube = mode === 'cube';
+    document.body.setAttribute('data-bg', isCube ? 'cube' : 'video');
+    try {
+      localStorage.setItem('256kb-bg-mode', isCube ? 'cube' : 'video');
+    } catch (e) {}
+
+    if (toggleLabel) {
+      toggleLabel.textContent = isCube ? 'Vidéo' : '3D Cube';
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', String(isCube));
+      toggleBtn.title = isCube ? 'Revenir à la vidéo FPV' : 'Remettre le Cube 3D';
+    }
+
+    if (isCube) {
+      if (video && !video.paused) video.pause();
+      if (cubeController) cubeController.start();
+    } else {
+      if (cubeController) cubeController.stop();
+      if (video) {
+        applySpeed();
+        video.play().catch(() => {});
+      }
+    }
+  }
+
+  let savedMode = 'video';
+  try {
+    const stored = localStorage.getItem('256kb-bg-mode');
+    if (stored === 'cube' || stored === 'video') savedMode = stored;
+  } catch (e) {}
+
+  setMode(savedMode);
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const current = document.body.getAttribute('data-bg') || 'video';
+      setMode(current === 'video' ? 'cube' : 'video');
+    });
+  }
+}
+
+// --- 10. Init on DOM Ready ---
 document.addEventListener('DOMContentLoaded', () => {
-  init3DCubeCanvas();
+  initBackgroundController();
   initLanyardPresence();
   initDiscordActions();
   initAvatarPicker();
