@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiG-21bis</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #05070a;
+      font-family: ui-monospace, 'Consolas', 'Courier New', monospace;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    #canvas-container { position: fixed; inset: 0; }
+
+    /* Minimal Loading Screen */
+    #loading-screen {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #06080b;
+      transition: opacity 0.45s ease;
+    }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .load-title {
+      font-size: 20px; font-weight: 600; letter-spacing: 6px;
+      color: #ffffff; margin-bottom: 18px;
+    }
+    .progress-track {
+      width: 220px; height: 2px; background: rgba(255,255,255,0.14);
+      overflow: hidden; margin-bottom: 10px;
+    }
+    #progress-bar { width: 5%; height: 100%; background: #ffffff; transition: width 0.12s ease; }
+    #loading-status { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+    /* Overlays */
+    #g-overlay, #frost-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      transition: opacity 0.12s linear; opacity: 0;
+    }
+    #frost-overlay {
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(215, 238, 255, 0.22) 85%, rgba(235, 248, 255, 0.5) 100%);
+    }
+    #hud-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+
+    /* Ultra-sober minimal corner readout (no box, no border, just crisp text) */
+    #minimal-hud {
+      position: fixed; top: 14px; left: 18px; z-index: 20;
+      pointer-events: none;
+      font-size: 12px; line-height: 1.55; letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.82);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    #minimal-hud .dim { color: rgba(255, 255, 255, 0.45); margin-right: 4px; }
+    #minimal-hud .ab-hot { color: #ff8c42; }
+
+    /* Subtle warning text only when stalling / high-G */
+    #warning-banner {
+      position: fixed; top: 44px; left: 50%; transform: translateX(-50%);
+      z-index: 25; pointer-events: none;
+      font-size: 12px; letter-spacing: 3px; font-weight: 700;
+      color: #ff4d4d; text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      display: none;
+    }
+
+    /* Discrete Menu Toggle Button (top-right, almost invisible until hovered) */
+    #menu-btn {
+      position: fixed; top: 12px; right: 14px; z-index: 30;
+      background: transparent; border: none;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: inherit; font-size: 11px; letter-spacing: 1.5px;
+      padding: 6px 8px; cursor: pointer;
+      transition: color 0.15s ease;
+    }
+    #menu-btn:hover, #menu-btn.open { color: rgba(255, 255, 255, 0.95); }
+
+    /* Clean, ultra-sober dropdown menu (HIDDEN by default!) */
+    #menu-drawer {
+      position: fixed; top: 40px; right: 14px; z-index: 29;
+      width: 224px;
+      background: rgba(10, 12, 16, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 12px;
+      display: none; flex-direction: column; gap: 10px;
+      font-size: 11px;
+    }
+    #menu-drawer.open { display: flex; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-label { display: flex; justify-content: space-between; color: rgba(255,255,255,0.65); }
+    input[type="range"] { width: 100%; accent-color: #ffffff; cursor: pointer; height: 2px; }
+    .btn-row { display: flex; gap: 4px; }
+    .btn {
+      flex: 1; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.8);
+      font-family: inherit; font-size: 10px;
+      padding: 5px 4px; cursor: pointer; text-align: center;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn.active { background: #ffffff; color: #080a0d; border-color: #ffffff; }
+    .sep { height: 1px; background: rgba(255,255,255,0.08); }
+    .keys-list { font-size: 10px; color: rgba(255,255,255,0.48); line-height: 1.55; }
+    /* Minimal hover tooltip ONLY when aiming mouse at a clickable 3D cockpit switch */
+    #cockpit-tip {
+      position: fixed; z-index: 35; pointer-events: none;
+      display: none;
+      background: rgba(8, 10, 14, 0.85);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 3px 7px; font-size: 10px; letter-spacing: 1px;
+      color: #ffffff; transform: translate(12px, -18px);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="g-overlay"></div>
+  <div id="frost-overlay"></div>
+  <canvas id="hud-canvas"></canvas>
+
+  <div id="loading-screen">
+    <div class="load-title">MiG-21bis</div>
+    <div class="progress-track"><div id="progress-bar"></div></div>
+    <div id="loading-status">Chargement...</div>
+  </div>
+
+  <div id="warning-banner">STALL</div>
+  <div id="cockpit-tip"></div>
+
+  <div id="minimal-hud">
+    <div><span class="dim">SPD</span><span id="val-spd">740</span> <span class="dim" id="val-mach">M0.60</span></div>
+    <div><span class="dim">ALT</span><span id="val-alt">1450</span>m <span class="dim">HDG</span><span id="val-hdg">020</span></div>
+    <div><span class="dim">THR</span><span id="val-thr">78%</span> <span class="dim">G</span><span id="val-g">1.0</span> <span class="dim" id="fps-badge">60</span></div>
+  </div>
+
+  <button id="menu-btn">MENU [TAB]</button>
+
+  <div id="menu-drawer">
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>Heure</span><span id="lbl-time">17:33</span></div>
+      <input type="range" id="sl-time" min="0" max="24" step="0.05" value="17.55" />
+    </div>
+    <div class="btn-row">
+      <button class="btn" data-time="6.45">Aube</button>
+      <button class="btn" data-time="12.5">Midi</button>
+      <button class="btn active" data-time="17.55">Soir</button>
+      <button class="btn" data-time="20.4">Nuit</button>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>Nuages</span><span id="lbl-clouds">66%</span></div>
+      <input type="range" id="sl-clouds" min="0" max="1" step="0.02" value="0.66" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>QualitÃ©</span><span id="lbl-qual">HIGH</span></div>
+      <div class="btn-row" id="qual-btns">
+        <button class="btn" data-q="low">Low</button>
+        <button class="btn" data-q="medium">Med</button>
+        <button class="btn active" data-q="high">High</button>
+        <button class="btn" data-q="ultra">Ultra</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="btn-row">
+      <button class="btn" id="btn-cam">Vue (C)</button>
+      <button class="btn" id="btn-runway">Piste (R)</button>
+      <button class="btn" id="btn-air">Vol (T)</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-cycle">Cycle: OFF</button>
+      <button class="btn active" id="btn-mouse">Souris: ON</button>
+      <button class="btn" id="btn-hud">UI: ON (H)</button>
+    </div>
+    <div class="sep"></div>
+    <div class="keys-list">
+      C Vue â€¢ G Train â€¢ F Volets â€¢ B Frein<br/>
+      Shift/Ctrl Gaz â€¢ Espace Postcomb.<br/>
+      R Piste â€¢ T Vol â€¢ M Son â€¢ H Masquer UI
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
